@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mini App - Clima</title>
+    <title>Mini App - Clima Real</title>
     <style>
         * {
             margin: 0;
@@ -31,21 +31,62 @@
             text-align: center;
         }
         
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .search-input:focus {
+            border-color: #667eea;
+        }
+        
+        .search-btn {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .search-btn:active {
+            background: #5568d3;
+        }
+        
         .location {
-            font-size: 24px;
+            font-size: 28px;
             font-weight: 600;
             color: #333;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        .country {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 5px;
         }
         
         .date {
             font-size: 14px;
-            color: #666;
+            color: #999;
             margin-bottom: 30px;
         }
         
         .weather-icon {
-            font-size: 80px;
+            font-size: 100px;
             margin: 20px 0;
         }
         
@@ -57,7 +98,7 @@
         }
         
         .description {
-            font-size: 18px;
+            font-size: 20px;
             color: #666;
             margin-bottom: 30px;
             text-transform: capitalize;
@@ -66,7 +107,7 @@
         .weather-details {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
+            gap: 15px;
             margin-top: 30px;
         }
         
@@ -74,6 +115,11 @@
             background: #f5f5f5;
             padding: 15px;
             border-radius: 12px;
+        }
+        
+        .detail-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
         }
         
         .detail-label {
@@ -88,21 +134,18 @@
             color: #333;
         }
         
-        .refresh-btn {
-            background: #667eea;
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 25px;
-            font-size: 16px;
-            font-weight: 600;
-            margin-top: 20px;
-            cursor: pointer;
-            transition: all 0.3s;
+        .loading {
+            padding: 40px;
+            text-align: center;
+            color: #666;
         }
         
-        .refresh-btn:active {
-            transform: scale(0.95);
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
         }
         
         .powered-by {
@@ -111,84 +154,180 @@
             font-size: 12px;
             color: rgba(255, 255, 255, 0.8);
         }
+        
+        .quick-cities {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .city-btn {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .city-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="weather-card">
-            <div class="location" id="location">📍 Bucaramanga</div>
-            <div class="date" id="date"></div>
-            
-            <div class="weather-icon" id="icon">🌤️</div>
-            <div class="temperature" id="temperature">28°C</div>
-            <div class="description" id="description">Parcialmente nublado</div>
-            
-            <div class="weather-details">
-                <div class="detail-item">
-                    <div class="detail-label">Humedad</div>
-                    <div class="detail-value" id="humidity">65%</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Viento</div>
-                    <div class="detail-value" id="wind">12 km/h</div>
-                </div>
-                <div class="detail-item">
-                    <div class="detail-label">Sensación</div>
-                    <div class="detail-value" id="feelsLike">30°C</div>
-                </div>
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    id="cityInput" 
+                    placeholder="Buscar ciudad..."
+                    onkeypress="if(event.key==='Enter') searchWeather()"
+                >
+                <button class="search-btn" onclick="searchWeather()">🔍</button>
             </div>
             
-            <button class="refresh-btn" onclick="refreshWeather()">🔄 Actualizar</button>
+            <div id="errorMessage"></div>
+            <div id="weatherContent"></div>
+        </div>
+        
+        <div class="quick-cities">
+            <button class="city-btn" onclick="loadCity('Bucaramanga')">Bucaramanga</button>
+            <button class="city-btn" onclick="loadCity('Bogota')">Bogotá</button>
+            <button class="city-btn" onclick="loadCity('Medellin')">Medellín</button>
+            <button class="city-btn" onclick="loadCity('Cali')">Cali</button>
         </div>
         
         <div class="powered-by">
-            Mini App · Powered by MiniApp Platform
+            Mini App · Datos de OpenWeather
         </div>
     </div>
 
     <script>
-        // Configurar fecha
+        const API_KEY = 'c41d25f3ed3bbcf0f9a4807cae51968a';
+        const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+        
+        // Iconos del clima según código de OpenWeather
+        const weatherIcons = {
+            '01d': '☀️', '01n': '🌙',
+            '02d': '⛅', '02n': '☁️',
+            '03d': '☁️', '03n': '☁️',
+            '04d': '☁️', '04n': '☁️',
+            '09d': '🌧️', '09n': '🌧️',
+            '10d': '🌦️', '10n': '🌧️',
+            '11d': '⛈️', '11n': '⛈️',
+            '13d': '🌨️', '13n': '🌨️',
+            '50d': '🌫️', '50n': '🌫️',
+        };
+        
         function updateDate() {
             const now = new Date();
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options);
+            return now.toLocaleDateString('es-ES', options);
         }
         
-        // Simulador de datos de clima
-        const weatherConditions = [
-            { icon: '☀️', desc: 'Soleado', temp: 32, humidity: 45, wind: 8, feels: 35 },
-            { icon: '🌤️', desc: 'Parcialmente nublado', temp: 28, humidity: 65, wind: 12, feels: 30 },
-            { icon: '⛅', desc: 'Nublado', temp: 25, humidity: 70, wind: 15, feels: 26 },
-            { icon: '🌧️', desc: 'Lluvia', temp: 22, humidity: 85, wind: 20, feels: 20 },
-            { icon: '⛈️', desc: 'Tormenta', temp: 20, humidity: 90, wind: 30, feels: 18 }
-        ];
+        function showLoading() {
+            document.getElementById('weatherContent').innerHTML = '<div class="loading">🔄 Cargando clima...</div>';
+            document.getElementById('errorMessage').innerHTML = '';
+        }
         
-        function refreshWeather() {
-            // Seleccionar clima aleatorio
-            const weather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+        function showError(message) {
+            document.getElementById('errorMessage').innerHTML = `<div class="error">❌ ${message}</div>`;
+            document.getElementById('weatherContent').innerHTML = '';
+        }
+        
+        async function loadWeather(city) {
+            showLoading();
             
-            // Actualizar UI
-            document.getElementById('icon').textContent = weather.icon;
-            document.getElementById('temperature').textContent = weather.temp + '°C';
-            document.getElementById('description').textContent = weather.desc;
-            document.getElementById('humidity').textContent = weather.humidity + '%';
-            document.getElementById('wind').textContent = weather.wind + ' km/h';
-            document.getElementById('feelsLike').textContent = weather.feels + '°C';
-            
-            // Comunicar con la app principal (si está disponible)
-            if (window.MiniAppBridge) {
-                window.MiniAppBridge.showToast('Clima actualizado');
-                window.MiniAppBridge.vibrate();
+            try {
+                const url = `${API_URL}?q=${city}&appid=${API_KEY}&units=metric&lang=es`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showError('Ciudad no encontrada. Intenta con otro nombre.');
+                    } else {
+                        showError('Error al obtener el clima. Intenta de nuevo.');
+                    }
+                    return;
+                }
+                
+                const data = await response.json();
+                displayWeather(data);
+                
+                // Notificar a la app principal
+                if (window.MiniAppBridge) {
+                    window.MiniAppBridge.showToast(`Clima de ${data.name} cargado`);
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error de conexión. Verifica tu internet.');
             }
         }
         
-        // Inicializar
-        updateDate();
-        
-        // Detectar cuando el bridge esté listo
-        if (window.MiniAppBridge) {
-            console.log('MiniApp Bridge disponible:', window.MiniAppBridge.getAppInfo());
+        function displayWeather(data) {
+            const icon = weatherIcons[data.weather[0].icon] || '🌤️';
+            const temp = Math.round(data.main.temp);
+            const feelsLike = Math.round(data.main.feels_like);
+            const humidity = data.main.humidity;
+            const windSpeed = Math.round(data.wind.speed * 3.6); // m/s a km/h
+            const description = data.weather[0].description;
+            const cityName = data.name;
+            const country = data.sys.country;
+            
+            const html = `
+                <div class="location">${cityName}</div>
+                <div class="country">${country}</div>
+                <div class="date">${updateDate()}</div>
+                
+                <div class="weather-icon">${icon}</div>
+                <div class="temperature">${temp}°C</div>
+                <div class="description">${description}</div>
+                
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <div class="detail-icon">💧</div>
+                        <div class="detail-label">Humedad</div>
+                        <div class="detail-value">${humidity}%</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon">💨</div>
+                        <div class="detail-label">Viento</div>
+                        <div class="detail-value">${windSpeed} km/h</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon">🌡️</div>
+                        <div class="detail-label">Sensación</div>
+                        <div class="detail-value">${feelsLike}°C</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('weatherContent').innerHTML = html;
         }
+        
+        function searchWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            if (city) {
+                loadWeather(city);
+            } else {
+                showError('Por favor escribe el nombre de una ciudad');
+            }
+        }
+        
+        function loadCity(city) {
+            document.getElementById('cityInput').value = city;
+            loadWeather(city);
+        }
+        
+        // Cargar clima inicial
+        loadWeather('Bucaramanga');
     </script>
 </body>
 </html>
